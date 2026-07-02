@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Aurora Roastery — Fluid Viewport Scaling Demo</title>
+
+<!--
+  ============================================================================
+  THE TECHNIQUE (the same one cubezoo.co.za uses)
+  ============================================================================
+  Design on a FIXED PIXEL CANVAS, then express EVERY dimension as a fraction
+  of the viewport width (vw). Because 1vw = 1% of the window's width, the
+  WHOLE page scales linearly with the window. Zoom the browser to 25% (to
+  simulate a giant monitor) and the CSS viewport width quadruples, so every
+  vw value quadruples too -> identical proportions, just larger.
+
+  To keep the math readable we define one custom property:
+
+      --vw : calc(100vw / <canvas-width>)
+
+  This is "the size of ONE design-pixel at the current viewport width".
+  Then any value from the mockup is written as:
+
+      <property>: calc(<designPx> * var(--vw));
+
+  e.g. a 132px headline on a 1920px canvas -> calc(132 * var(--vw)).
+  Redefine --vw at each breakpoint to switch to a narrower design canvas
+  so the layout reflows for phones/tablets instead of just shrinking.
+  ============================================================================
+-->
+
+<style>
+  /* ---- Reset ---------------------------------------------------------- */
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    /* DESKTOP CANVAS = 1920px. --vw = one design-pixel, in vw terms.       */
+    /* (100vw / 1920 == exactly what cubezoo bakes into every value)        */
+    --vw: calc(100vw / 1920);
+
+    --bg:      #faf6f0;
+    --ink:     #2b211b;
+    --muted:   #7a6a5d;
+    --accent:  #c0562b;
+    --cream:   #efe6d8;
+    --line:    rgba(43, 33, 27, .12);
+    font-family: "Helvetica Neue", Arial, system-ui, sans-serif;
+  }
+
+  /* TABLET CANVAS = 834px : below 1200px we redesign on a narrower canvas */
+  @media (max-width: 1199px) {
+    :root { --vw: calc(100vw / 834); }
+  }
+
+  /* PHONE CANVAS = 430px : below 640px we redesign on a phone canvas      */
+  @media (max-width: 639px) {
+    :root { --vw: calc(100vw / 430); }
+  }
+
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    overflow-x: hidden;
+    line-height: 1.15;
+  }
+  img { display: block; width: 100%; height: 100%; object-fit: cover; }
+  a { color: inherit; text-decoration: none; }
+
+  /* ---- Layout shell --------------------------------------------------- */
+  .shell {
+    /* 1680px of content centered on the 1920 canvas -> 120px gutters       */
+    width: calc(1680 * var(--vw));
+    margin-inline: auto;
+  }
+
+  /* ---- Header --------------------------------------------------------- */
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-top: calc(40 * var(--vw));
+    padding-bottom: calc(40 * var(--vw));
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: calc(14 * var(--vw));
+    font-weight: 800;
+    letter-spacing: calc(-0.5 * var(--vw));
+    font-size: calc(28 * var(--vw));
+  }
+  .brand .mark {
+    width: calc(44 * var(--vw));
+    height: calc(44 * var(--vw));
+    border-radius: 50%;
+    background: var(--accent);
+    display: grid;
+    place-items: center;
+    color: #fff;
+    font-size: calc(22 * var(--vw));
+  }
+  nav.links {
+    display: flex;
+    gap: calc(48 * var(--vw));
+    font-size: calc(18 * var(--vw));
+    color: var(--muted);
+  }
+  nav.links a:hover { color: var(--ink); }
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: calc(10 * var(--vw));
+    background: var(--ink);
+    color: #fff;
+    font-size: calc(18 * var(--vw));
+    padding: calc(16 * var(--vw)) calc(30 * var(--vw));
+    border-radius: calc(100 * var(--vw));
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  .btn.accent { background: var(--accent); }
+  .nav-toggle { display: none; }
+
+  /* ---- Hero ----------------------------------------------------------- */
+  .hero {
+    display: grid;
+    grid-template-columns: 1fr calc(640 * var(--vw));
+    gap: calc(60 * var(--vw));
+    align-items: end;
+    padding-top: calc(50 * var(--vw));
+    padding-bottom: calc(90 * var(--vw));
+  }
+  .eyebrow {
+    display: inline-block;
+    font-size: calc(16 * var(--vw));
+    letter-spacing: calc(3 * var(--vw));
+    text-transform: uppercase;
+    color: var(--accent);
+    font-weight: 700;
+    margin-bottom: calc(28 * var(--vw));
+  }
+  .hero h1 {
+    font-size: calc(132 * var(--vw));   /* 132px on the 1920 canvas */
+    line-height: 0.96;
+    letter-spacing: calc(-4 * var(--vw));
+    font-weight: 800;
+  }
+  .hero h1 em { color: var(--accent); font-style: normal; }
+  .hero p {
+    margin-top: calc(34 * var(--vw));
+    font-size: calc(22 * var(--vw));
+    line-height: 1.5;
+    color: var(--muted);
+    max-width: calc(560 * var(--vw));
+  }
+  .hero-cta {
+    margin-top: calc(44 * var(--vw));
+    display: flex;
+    gap: calc(20 * var(--vw));
+    align-items: center;
+  }
+  .hero-figure {
+    height: calc(620 * var(--vw));
+    border-radius: calc(28 * var(--vw));
+    overflow: hidden;
+    position: relative;
+  }
+  .hero-figure .price {
+    position: absolute;
+    left: calc(24 * var(--vw));
+    bottom: calc(24 * var(--vw));
+    background: rgba(250,246,240,.92);
+    backdrop-filter: blur(calc(6 * var(--vw)));
+    border-radius: calc(16 * var(--vw));
+    padding: calc(18 * var(--vw)) calc(24 * var(--vw));
+    font-size: calc(18 * var(--vw));
+  }
+  .price strong { display: block; font-size: calc(30 * var(--vw)); }
+
+  /* ---- Trust strip ---------------------------------------------------- */
+  .strip {
+    border-top: calc(1 * var(--vw)) solid var(--line);
+    border-bottom: calc(1 * var(--vw)) solid var(--line);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: calc(30 * var(--vw)) 0;
+    font-size: calc(22 * var(--vw));
+    font-weight: 700;
+    color: var(--muted);
+    letter-spacing: calc(1 * var(--vw));
+  }
+
+  /* ---- Product cards -------------------------------------------------- */
+  .section-head {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    padding-top: calc(110 * var(--vw));
+    padding-bottom: calc(50 * var(--vw));
+  }
+  .section-head h2 {
+    font-size: calc(72 * var(--vw));
+    letter-spacing: calc(-2 * var(--vw));
+    font-weight: 800;
+  }
+  .section-head p {
+    font-size: calc(20 * var(--vw));
+    color: var(--muted);
+    max-width: calc(440 * var(--vw));
+    line-height: 1.5;
+  }
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: calc(36 * var(--vw));
+  }
+  .card {
+    background: #fff;
+    border-radius: calc(24 * var(--vw));
+    overflow: hidden;
+    border: calc(1 * var(--vw)) solid var(--line);
+  }
+  .card .ph { height: calc(360 * var(--vw)); }
+  .card .body { padding: calc(30 * var(--vw)); }
+  .card h3 {
+    font-size: calc(30 * var(--vw));
+    margin-bottom: calc(12 * var(--vw));
+  }
+  .card .desc {
+    font-size: calc(17 * var(--vw));
+    color: var(--muted);
+    line-height: 1.5;
+    margin-bottom: calc(22 * var(--vw));
+  }
+  .card .foot {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: calc(26 * var(--vw));
+    font-weight: 800;
+  }
+  .card .foot .add {
+    font-size: calc(16 * var(--vw));
+    background: var(--cream);
+    padding: calc(12 * var(--vw)) calc(22 * var(--vw));
+    border-radius: calc(100 * var(--vw));
+    font-weight: 600;
+  }
+
+  /* ---- Feature banner ------------------------------------------------- */
+  .banner {
+    margin-top: calc(120 * var(--vw));
+    background: var(--ink);
+    color: #fff;
+    border-radius: calc(36 * var(--vw));
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    overflow: hidden;
+  }
+  .banner .txt { padding: calc(80 * var(--vw)); }
+  .banner h2 {
+    font-size: calc(64 * var(--vw));
+    line-height: 1.02;
+    letter-spacing: calc(-2 * var(--vw));
+    margin-bottom: calc(26 * var(--vw));
+  }
+  .banner p {
+    font-size: calc(20 * var(--vw));
+    line-height: 1.6;
+    color: rgba(255,255,255,.7);
+    margin-bottom: calc(40 * var(--vw));
+    max-width: calc(520 * var(--vw));
+  }
+  .banner .img { min-height: calc(520 * var(--vw)); }
+  .stats { display: flex; gap: calc(56 * var(--vw)); }
+  .stats .n { font-size: calc(54 * var(--vw)); font-weight: 800; color: var(--accent); }
+  .stats .l { font-size: calc(16 * var(--vw)); color: rgba(255,255,255,.6); }
+
+  /* ---- Footer --------------------------------------------------------- */
+  footer {
+    padding-top: calc(90 * var(--vw));
+    padding-bottom: calc(60 * var(--vw));
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    color: var(--muted);
+    font-size: calc(17 * var(--vw));
+  }
+
+  /* =====================================================================
+     RESPONSIVE REFLOW
+     We don't only shrink --vw; at small canvases we also change LAYOUT
+     (columns collapse) so phones get a phone-shaped design, then the vw
+     scaling keeps THAT design proportional within the phone range.
+     ===================================================================== */
+  @media (max-width: 1199px) {
+    .hero { grid-template-columns: 1fr; align-items: start; }
+    .hero-figure { height: calc(520 * var(--vw)); }
+    .grid { grid-template-columns: repeat(2, 1fr); }
+    .banner { grid-template-columns: 1fr; }
+    .banner .img { min-height: calc(420 * var(--vw)); }
+  }
+  @media (max-width: 639px) {
+    nav.links, header .btn { display: none; }
+    .nav-toggle {
+      display: grid;
+      place-items: center;
+      width: calc(54 * var(--vw));
+      height: calc(54 * var(--vw));
+      border-radius: calc(14 * var(--vw));
+      background: var(--ink);
+      color: #fff;
+      font-size: calc(24 * var(--vw));
+    }
+    .hero h1 { font-size: calc(74 * var(--vw)); }   /* 74px on the 430 canvas */
+    .grid { grid-template-columns: 1fr; }
+    .strip { flex-wrap: wrap; gap: calc(18 * var(--vw)); justify-content: center; }
+    .section-head { flex-direction: column; align-items: flex-start; gap: calc(18 * var(--vw)); }
+    .stats { flex-wrap: wrap; gap: calc(28 * var(--vw)); }
+    footer { flex-direction: column; gap: calc(16 * var(--vw)); text-align: center; }
+  }
+</style>
+</head>
+
+<body>
+  <div class="shell">
+
+    <!-- HEADER -->
+    <header>
+      <div class="brand">
+        <span class="mark">◐</span> Aurora Roastery
+      </div>
+      <nav class="links">
+        <a href="#">Coffee</a>
+        <a href="#">Subscriptions</a>
+        <a href="#">Our Story</a>
+        <a href="#">Cafés</a>
+      </nav>
+      <a class="btn accent" href="#">Shop Beans →</a>
+      <div class="nav-toggle">☰</div>
+    </header>
+
+    <!-- HERO -->
+    <section class="hero">
+      <div class="hero-copy">
+        <span class="eyebrow">Small-batch · Roasted daily</span>
+        <h1>Mornings<br>deserve a<br><em>better</em> cup.</h1>
+        <p>Ethically sourced single-origin beans, roasted in Cape Town and
+           shipped within 24 hours of roast. Taste the difference freshness makes.</p>
+        <div class="hero-cta">
+          <a class="btn accent" href="#">Start a subscription →</a>
+          <a class="btn" href="#">Explore roasts</a>
+        </div>
+      </div>
+      <figure class="hero-figure">
+        <img src="https://images.unsplash.com/photo-1442512595331-e89e73853f31?auto=format&fit=crop&w=1200&q=80" alt="Pouring fresh coffee" />
+        <div class="price">From <strong>R180</strong> / 250g bag</div>
+      </figure>
+    </section>
+
+    <!-- TRUST STRIP -->
+    <div class="strip">
+      <span>★ 4.9 / 5</span>
+      <span>30,000+ cups</span>
+      <span>Carbon-neutral</span>
+      <span>Direct trade</span>
+      <span>Roasted in ZA</span>
+    </div>
+
+    <!-- PRODUCTS -->
+    <div class="section-head">
+      <h2>This week's roasts</h2>
+      <p>A rotating menu of single-origin lots, picked at peak season and roasted to order.</p>
+    </div>
+    <div class="grid">
+      <article class="card">
+        <div class="ph"><img src="https://images.unsplash.com/photo-1559056199-641a0ac8b55e?auto=format&fit=crop&w=800&q=80" alt="" /></div>
+        <div class="body">
+          <h3>Ethiopia Guji</h3>
+          <p class="desc">Bright and floral with notes of jasmine, peach and bergamot. A clean, tea-like finish.</p>
+          <div class="foot">R195 <span class="add">Add to bag</span></div>
+        </div>
+      </article>
+      <article class="card">
+        <div class="ph"><img src="https://images.unsplash.com/photo-1497935586351-b67a49e012bf?auto=format&fit=crop&w=800&q=80" alt="" /></div>
+        <div class="body">
+          <h3>Colombia Huila</h3>
+          <p class="desc">Balanced and sweet — caramel, red apple and a round milk-chocolate body.</p>
+          <div class="foot">R180 <span class="add">Add to bag</span></div>
+        </div>
+      </article>
+      <article class="card">
+        <div class="ph"><img src="https://images.unsplash.com/photo-1514432324607-a09d9b4aefdd?auto=format&fit=crop&w=800&q=80" alt="" /></div>
+        <div class="body">
+          <h3>Sumatra Gayo</h3>
+          <p class="desc">Deep and earthy with cedar, dark cocoa and a syrupy, low-acidity body.</p>
+          <div class="foot">R210 <span class="add">Add to bag</span></div>
+        </div>
+      </article>
+    </div>
+
+    <!-- BANNER -->
+    <section class="banner">
+      <div class="txt">
+        <h2>Freshness you can taste, in every bag.</h2>
+        <p>Every order is roasted the morning it ships. No warehouses, no stale
+           shelf beans — just coffee at its peak, delivered to your door.</p>
+        <div class="stats">
+          <div><div class="n">24h</div><div class="l">Roast to ship</div></div>
+          <div><div class="n">100%</div><div class="l">Single origin</div></div>
+          <div><div class="n">12</div><div class="l">Partner farms</div></div>
+        </div>
+      </div>
+      <div class="img">
+        <img src="https://images.unsplash.com/photo-1447933601403-0c6688de566e?auto=format&fit=crop&w=1000&q=80" alt="Cup of coffee" />
+      </div>
+    </section>
+
+    <!-- FOOTER -->
+    <footer>
+      <div class="brand" style="font-size: calc(22 * var(--vw));">
+        <span class="mark" style="width: calc(34 * var(--vw)); height: calc(34 * var(--vw)); font-size: calc(17 * var(--vw));">◐</span>
+        Aurora Roastery
+      </div>
+      <span>© 2026 Aurora Roastery · Built with the fluid-viewport technique</span>
+    </footer>
+
+  </div>
+</body>
+</html>
